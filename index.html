@@ -130,6 +130,7 @@
   }
   .gps-top{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--dim);font-weight:600;margin-bottom:9px}
   .gps-dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:0 0 auto}
+  .gps-dot.live{background:#5ec27f;box-shadow:0 0 0 0 rgba(94,194,127,.6);animation:gpulse 1.8s infinite}
   .gps.live .gps-dot{background:#5ec27f;box-shadow:0 0 0 0 rgba(94,194,127,.6);animation:gpulse 1.8s infinite}
   .gps.paused .gps-dot{background:var(--warn)}
   @keyframes gpulse{
@@ -206,6 +207,50 @@
     font-weight:650;opacity:0;transition:.25s;pointer-events:none;z-index:99;
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---- Corsa libera ---- */
+  .freebtn{
+    width:100%;text-align:left;display:flex;align-items:center;gap:12px;
+    background:linear-gradient(135deg,rgba(255,107,74,.16),var(--card));
+    border:1px solid rgba(255,107,74,.45);border-radius:16px;padding:14px;
+    color:var(--txt);font-family:inherit;font-size:15px;cursor:pointer;margin-bottom:11px;
+  }
+  .freebtn .play{flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#0f1318;
+    display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800}
+  .freebtn b{display:block;font-size:15px;font-weight:700;margin-bottom:2px}
+  .freebtn small{display:block;font-size:12px;color:var(--dim);line-height:1.35}
+  .freepanel{
+    position:fixed;inset:0;z-index:80;background:var(--bg);overflow-y:auto;
+    padding:calc(14px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));
+    display:none;
+  }
+  .freepanel.open{display:block}
+  .freehead{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-14px;
+    background:var(--bg);padding:10px 0;z-index:5;border-bottom:1px solid var(--line);margin-bottom:12px}
+  .freehead h2{margin:0;font-size:18px}
+  .freehero{text-align:center;padding:18px 12px}
+  .freehero .t{font-size:52px;font-weight:750;letter-spacing:-2px;line-height:1;font-variant-numeric:tabular-nums}
+  .freehero .d{font-size:20px;font-weight:700;color:var(--dim);margin-top:8px;font-variant-numeric:tabular-nums}
+  .freegrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+  .fmetric{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+  .fmetric b{display:block;font-size:22px;font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .fmetric span{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:650}
+  .fmetric b.good{color:var(--accent2)} .fmetric b.bad{color:var(--accent)}
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .switch:last-child{border-bottom:0}
+  .switch .swtxt{font-size:14px;font-weight:600}
+  .switch .swhint{font-size:11.5px;color:var(--dim);margin-top:2px}
+  .sw{width:50px;height:30px;border-radius:999px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none;padding:0}
+  .sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .sw.on{background:var(--accent2)} .sw.on i{left:23px}
+  .pd{margin-left:6px;font-size:10.5px;font-weight:700}
+  .pd.good{color:var(--accent2)} .pd.bad{color:var(--accent)}
+  .gps-targetline{font-size:11.5px;color:var(--dim);text-align:center;margin-top:8px}
+  .gps-targetline b{color:var(--txt)}
+  .freerunitem{margin-bottom:9px}
+  .freerunitem summary{font-weight:650;font-size:13.5px}
+  .freerunitem .fmeta{font-size:11.5px;color:var(--dim);font-weight:500;margin-top:3px}
+
 </style>
 </head>
 <body>
@@ -230,6 +275,11 @@
     <span class="gps-dot" style="background:transparent"></span>
     <b style="color:var(--dim);font-size:12px">apri</b>
   </div>
+  <div class="blocklabel">Corsa libera</div>
+  <button class="freebtn" id="openFree">
+    <span class="play">▶</span>
+    <span><b>Corri senza seguire il piano</b><small>Traccia distanza e ritmo col GPS, con annunci al chilometro e archivio delle corse.</small></span>
+  </button>
   <div id="plan"></div>
 
   <div class="blocklabel">Totale</div>
@@ -242,6 +292,18 @@
 
   <div class="blocklabel">Promemoria</div>
   <div id="refs"></div>
+
+  <div class="blocklabel">Voce e segnali</div>
+  <div class="card">
+    <div class="switch">
+      <div><div class="swtxt">Annunci vocali ogni km</div><div class="swhint">Voce italiana: chilometro e passo.</div></div>
+      <button class="sw on" id="swVoice" aria-label="Annunci vocali"><i></i></button>
+    </div>
+    <div class="switch">
+      <div><div class="swtxt">Bip di timer e split</div><div class="swhint">Suoni brevi per timer, cammino/corsa e cambi di ritmo.</div></div>
+      <button class="sw on" id="swBeeps" aria-label="Bip"><i></i></button>
+    </div>
+  </div>
 
   <div class="blocklabel">Dati</div>
   <details>
@@ -291,6 +353,49 @@
   </footer>
   <div class="note">File autonomo: funziona senza connessione. I progressi restano sul dispositivo.</div>
 </main>
+
+<div class="freepanel" id="freepanel" aria-hidden="true">
+  <div class="freehead">
+    <h2>Corsa libera</h2>
+    <button class="btn" id="closeFree" style="flex:0 0 auto;min-width:0;padding:9px 13px">Chiudi</button>
+  </div>
+
+  <div class="card" style="padding:12px 14px">
+    <div class="grid" style="grid-template-columns:1fr 1fr;align-items:end">
+      <div class="fld"><label>Passo target</label><input id="freeTargetInput" inputmode="numeric" placeholder="6:00" autocomplete="off"></div>
+      <div class="gps" style="padding-bottom:8px"><span class="gps-dot" id="freeDot"></span><span id="freeStatus">GPS pronto</span></div>
+    </div>
+    <div id="freeWake" class="gps-wake" style="display:none;margin-left:0;margin-top:8px"></div>
+  </div>
+
+  <div class="card freehero" id="freeHero">
+    <div class="t" id="freeTime">0:00</div>
+    <div class="d"><span id="freeDist">0,00</span> km</div>
+  </div>
+
+  <div class="freegrid">
+    <div class="fmetric"><b id="freePaceNow">–</b><span>Ritmo attuale</span></div>
+    <div class="fmetric"><b id="freeAvg">–</b><span>Ritmo medio</span></div>
+    <div class="fmetric"><b id="freeDelta">–</b><span>Vs target</span></div>
+    <div class="fmetric"><b id="freeProj">–</b><span>Proiezione 10 km</span></div>
+  </div>
+
+  <div class="gps-controls" style="margin-top:12px">
+    <button type="button" class="btn pri" id="freeToggle">Avvia GPS</button>
+    <button type="button" class="btn" id="freeFinish" disabled style="opacity:.5">Termina</button>
+    <button type="button" class="btn" id="freeReset" style="flex:0 0 auto;padding-left:12px;padding-right:12px">Azzera</button>
+  </div>
+
+  <div class="fld" style="margin-top:10px"><label>Nota per questa corsa</label><input id="freeNote" placeholder="Sensazioni, meteo, percorso…" autocomplete="off"></div>
+
+  <div id="freeSplits" style="margin-top:12px"></div>
+  <div id="freeMap" style="margin-top:4px"></div>
+  <div class="hint" id="freeHint">Il GPS misura distanza e tempo reali. Tieni lo schermo acceso: il chip qui sopra dice se il blocco è attivo. Se la pagina viene sospesa, la distanza si ferma. Funziona solo su pagina https.</div>
+
+  <div class="blocklabel">Archivio corse libere</div>
+  <div id="freeArchive"></div>
+  <div class="note">I dati restano solo su questo dispositivo. Le corse libere non contano nel diario delle 18 settimane.</div>
+</div>
 
 <div class="toast" id="toast"></div>
 
@@ -762,7 +867,7 @@ const DAYS = {A:'martedì + Giorno 1 — facile', B:'sabato, solo corsa — sedu
 const BLOCKNAME = {1:'Blocco 1 — Base',2:'Blocco 2 — Volume e velocità',3:'Blocco 3 — Specifico 10 km'};
 const KEY = 'corsa10k.v1';
 
-let state = {sessions:{}, open:{}, week:null, gps:{}};
+let state = {sessions:{}, open:{}, week:null, gps:{}, free:[], settings:{voice:true,beeps:true,target:360}};
 let memoryOnly = false;
 let intervalTimer = null;
 let intervalTicker = null;
@@ -772,14 +877,48 @@ let timerAudioUnavailable = false;
 function load(){
   try{
     const raw = localStorage.getItem(KEY);
-    if(raw){ const p = JSON.parse(raw); state.sessions = p.sessions||{}; state.open = p.open||{}; state.gps = p.gps||{}; }
+    if(raw){
+      const p = JSON.parse(raw);
+      state.sessions = p.sessions||{}; state.open = p.open||{}; state.gps = p.gps||{};
+      state.free = Array.isArray(p.free) ? p.free : [];
+      state.settings = Object.assign({voice:true,beeps:true,target:360}, p.settings||{});
+    }
   }catch(e){ memoryOnly = true; }
+  migrateKatsuCurri();
   if(memoryOnly) document.getElementById('nowarn').style.display='block',
     document.getElementById('nowarn').textContent = 'Questo browser non permette di salvare i dati in locale: il diario resterà in memoria finché la pagina è aperta. Esporta un backup prima di chiuderla.';
 }
 function save(){
-  try{ localStorage.setItem(KEY, JSON.stringify({sessions:state.sessions, open:state.open, gps:state.gps})); }
+  try{ localStorage.setItem(KEY, JSON.stringify({sessions:state.sessions, open:state.open, gps:state.gps, free:state.free, settings:state.settings})); }
   catch(e){ memoryOnly = true; }
+}
+
+function kcRunToFree(r){
+  let cum = 0, prev = null;
+  const track = (r.track||[]).map(p=>{
+    const lat=p[0], lon=p[1];
+    if(prev) cum += haversine(prev,{lat,lon});
+    prev = {lat,lon};
+    return {lat,lon,d:Math.round(cum), t:Math.round(p[2] - (r.start||0)/1000)};
+  });
+  let c = 0;
+  const splits = (r.splits||[]).map(x=>{ c += (x.sec||0); return {km:x.km, sec:Math.round(x.sec||0), cum:Math.round(c)}; });
+  return {id:r.id||('f'+Date.now()+Math.random().toString(36).slice(2,6)), date:new Date(r.start||Date.now()).toISOString().slice(0,10),
+    start:r.start||Date.now(), km:Math.round((r.distance||0))/1000, sec:Math.round(r.duration||0),
+    target:r.targetPace||360, splits:splits, track:simplifyTrack(track,400), note:r.note||''};
+}
+function migrateKatsuCurri(){
+  try{
+    if(state.free && state.free.length) return;
+    const raw = localStorage.getItem('katsucurri.v1');
+    if(!raw) return;
+    const kc = JSON.parse(raw);
+    if(!kc || !Array.isArray(kc.runs) || !kc.runs.length) return;
+    state.free = kc.runs.map(kcRunToFree);
+    if(kc.targetPace) state.settings.target = kc.targetPace;
+    if(kc.voice === false) state.settings.voice = false;
+    save();
+  }catch(e){}
 }
 
 function sid(w,k){ return w+'-'+k; }
@@ -1008,8 +1147,10 @@ function gpsTrackProgress(){
     const km = gps.splits.length + 1;
     const prev = gps.splits.length ? gps.splits[gps.splits.length-1].sec : 0;
     gps.splits.push({km, sec:Math.round(elapsed)});
+    const lap = Math.round(elapsed)-prev;
     playTimerSound(1);
-    toast('Km '+km+' · '+fmtPace(Math.round(elapsed)-prev,1)+'/km');
+    announceKm(km, lap, 0);
+    toast('Km '+km+' · '+fmtPace(lap,1)+'/km');
   }
 }
 
@@ -1069,6 +1210,7 @@ function gpsError(err){
 }
 
 function gpsStart(id){
+  if(free && free.running){ toast('Il tracker di una corsa libera è già attivo: termina prima quello.'); return; }
   if(!navigator.geolocation){ toast('Questo browser non fornisce la posizione.'); return; }
   if(location.protocol==='file:'){
     toast('Il GPS non funziona aprendo il file dal telefono: serve la versione https (GitHub Pages). Km e tempo puoi scriverli a mano.');
@@ -1237,6 +1379,7 @@ function timerElapsed(){
 }
 
 function playTimerSound(count){
+  if(state.settings && state.settings.beeps === false) return;
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   if(!AudioContext){
     if(!timerAudioUnavailable) toast('Audio non supportato: il timer continua senza suono.');
@@ -1269,6 +1412,38 @@ function playTimerSound(count){
   }catch(e){
     toast('Impossibile riprodurre il suono. Controlla le impostazioni audio del dispositivo.');
   }
+}
+
+function speakPace(sec){
+  const m = Math.floor(sec/60), ss = Math.round(sec%60);
+  return m + (m===1?' minuto':' minuti') + (ss>0 ? ' e '+ss+(ss===1?' secondo':' secondi') : '');
+}
+function say(txt){
+  if(!state.settings || state.settings.voice === false) return;
+  if(!('speechSynthesis' in window)) return;
+  try{
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'it-IT'; u.rate = 1.02; u.pitch = 1;
+    const v = (speechSynthesis.getVoices() || []).filter(x=>/it[-_]IT/i.test(x.lang))[0];
+    if(v) u.voice = v;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+function fmtDeltaPace(d){
+  const a = Math.abs(Math.round(d));
+  if(a < 5) return 'in linea';
+  return (d < 0 ? '−' : '+') + (a >= 60 ? Math.floor(a/60)+"'"+pad2(a%60)+'"' : a+'"');
+}
+function announceKm(km, lapSec, target){
+  let txt = 'Chilometro ' + km + '. ' + speakPace(lapSec) + ' al chilometro.';
+  if(target){
+    const d = lapSec - target;
+    if(Math.abs(d) < 5) txt += ' In linea col target.';
+    else if(d < 0) txt += ' ' + Math.round(-d) + ' secondi sotto il target.';
+    else txt += ' ' + Math.round(d) + ' secondi sopra il target.';
+  }
+  say(txt);
 }
 
 function timerMarkup(id,interval,alerts){
@@ -1395,6 +1570,282 @@ function resetIntervalTimer(id){
   intervalTimer.running = false;
   updateTimerDisplay();
 }
+
+/* ================= Corsa libera ================= */
+let free = null;
+let freeTicker = null;
+let freeWakeLock = null;
+
+function freeTargetInputValue(sec){
+  const t = Math.round(sec||360);
+  return Math.floor(t/60)+':'+pad2(t%60);
+}
+function freePushTrack(p){
+  if(!free) return;
+  if(!free.track) free.track = [];
+  const last = free.track[free.track.length-1];
+  if(last && haversine(last,{lat:p.lat,lon:p.lon}) < 6) return;
+  free.track.push({lat:Math.round(p.lat*1e6)/1e6, lon:Math.round(p.lon*1e6)/1e6, d:Math.round(free.dist), t:Math.round(gpsElapsed(free))});
+  if(free.track.length > 1200) free.track = free.track.filter((_,i)=>i%2===0 || i===free.track.length-1);
+}
+function freeWakeState(v){ if(free){ free.wake = v; } freeRender(); }
+async function freeWake(){
+  if(!('wakeLock' in navigator)){ freeWakeState('unsupported'); return; }
+  try{
+    if(!freeWakeLock){
+      freeWakeLock = await navigator.wakeLock.request('screen');
+      freeWakeLock.addEventListener('release',()=>{
+        freeWakeLock = null;
+        if(free && free.running) freeWakeState('lost');
+      });
+    }
+    freeWakeState('on');
+  }catch(e){ freeWakeState('denied'); }
+}
+function freeRelease(){
+  try{ if(freeWakeLock) freeWakeLock.release(); }catch(e){}
+  freeWakeLock = null;
+  if(free) free.wake = 'off';
+}
+function freeWakeLabel(){
+  if(!free) return '';
+  if(free.wake==='on') return 'schermo bloccato acceso';
+  if(free.wake==='lost') return 'schermo acceso da riattivare';
+  if(free.wake==='denied') return 'impedisci lo spegnimento a mano';
+  if(free.wake==='unsupported') return 'tieni lo schermo acceso a mano';
+  return '';
+}
+function freeErr(err){
+  if(!free) return;
+  if(err && err.code===1) free.status = 'GPS negato: consenti la posizione';
+  else if(err && err.code===3) free.status = 'GPS lento, cerco segnale…';
+  else free.status = 'GPS non disponibile';
+  freeRender();
+}
+function freePos(pos){
+  if(!free) return;
+  const c = pos.coords;
+  const p = {lat:c.latitude, lon:c.longitude, t:pos.timestamp||Date.now(), acc:c.accuracy==null?999:c.accuracy};
+  if(p.acc>35){
+    free.status = 'Segnale debole (±'+Math.round(p.acc)+' m). Se puoi, spostati in area aperta.';
+    freeRender(); return;
+  }
+  if(free.last){
+    const d = haversine(free.last,p);
+    const dt = (p.t-free.last.t)/1000;
+    if(dt>0){
+      const speed = d/dt;
+      if(speed>7){ free.status = 'Salto di posizione ignorato.'; freeRender(); return; }
+      if(!free.running){ free.last = p; }
+      else if(d>=3){ free.dist += d; free.last = p; freePushTrack(p); }
+      else if(p.acc < free.last.acc){ free.last = p; }
+    }
+  }else{ free.last = p; freePushTrack(p); }
+  if(free.running) freeProgress();
+  free.status = free.running ? 'GPS attivo · precisione ±'+Math.round(p.acc)+' m' : 'In pausa · la distanza non aumenta';
+  freeRender();
+}
+function freeProgress(){
+  if(!free) return;
+  const elapsed = gpsElapsed(free);
+  if(!free.hist) free.hist = [];
+  free.hist.push({t:elapsed, d:free.dist});
+  while(free.hist.length && elapsed - free.hist[0].t > 90) free.hist.shift();
+  if(!free.splits) free.splits = [];
+  const completed = Math.floor(free.dist/1000);
+  while(free.splits.length < completed){
+    const km = free.splits.length + 1;
+    const prev = free.splits.length ? free.splits[free.splits.length-1].cum : 0;
+    const cum = Math.round(elapsed);
+    const lap = cum - prev;
+    free.splits.push({km, sec:lap, cum});
+    playTimerSound(1);
+    announceKm(km, lap, free.target);
+    toast('Km '+km+' · '+fmtPace(lap,1)+'/km');
+  }
+}
+function freeStart(){
+  if(free && free.running) return;
+  if(gps && gps.running){ toast('Il tracker di una seduta del piano è già attivo: termina prima quello.'); return; }
+  if(!navigator.geolocation){ toast('Questo browser non fornisce la posizione.'); return; }
+  if(location.protocol==='file:' || !window.isSecureContext){
+    toast('Il GPS funziona solo su pagina https (es. versione installata da GitHub Pages).'); return;
+  }
+  const inp = document.getElementById('freeTargetInput');
+  const tp = parseTime(inp.value) || state.settings.target || 360;
+  if(tp < 150 || tp > 900){ toast('Passo target non valido: usa minuti:secondi, es. 6:00'); return; }
+  state.settings.target = tp; save();
+  if(!free){
+    free = {elapsed:0, startedAt:0, running:false, dist:0, last:null, watchId:null, status:'Cerco il segnale…',
+      splits:[], hist:[], track:[], target:tp, wake:''};
+  }
+  free.target = tp;
+  free.startedAt = Date.now();
+  free.running = true;
+  free.status = 'Cerco il segnale…';
+  if(free.watchId==null){
+    free.watchId = navigator.geolocation.watchPosition(freePos, freeErr, {enableHighAccuracy:true, maximumAge:0, timeout:20000});
+  }
+  clearInterval(freeTicker);
+  freeTicker = setInterval(freeRender, 500);
+  freeWake();
+  playTimerSound(1);
+  say('Corsa libera avviata. Passo target ' + speakPace(tp) + ' al chilometro.');
+  freeRender();
+}
+function freeToggle(){
+  if(!free || !free.running){ freeStart(); return; }
+  free.elapsed = gpsElapsed(free);
+  free.running = false;
+  free.status = 'In pausa';
+  freeRelease();
+  try{ if('speechSynthesis' in window) window.speechSynthesis.cancel(); }catch(e){}
+  freeRender();
+}
+function freeFinish(){
+  if(!free){ toast('Nessuna registrazione in corso.'); return; }
+  if(free.running) free.elapsed = gpsElapsed(free);
+  free.running = false;
+  if(free.watchId!=null){ try{ navigator.geolocation.clearWatch(free.watchId); }catch(e){} free.watchId = null; }
+  clearInterval(freeTicker); freeTicker = null;
+  freeRelease();
+  const km = free.dist/1000, sec = Math.round(free.elapsed);
+  if(km < 0.05){ toast('Meno di 50 metri: non salvo nulla.'); free = null; freeRender(); return; }
+  const noteEl = document.getElementById('freeNote');
+  if(!state.free) state.free = [];
+  state.free.push({id:'f'+Date.now(), date:new Date().toISOString().slice(0,10), start:Date.now()-sec*1000,
+    km:Math.round(km*100)/100, sec, target:free.target,
+    splits:(free.splits||[]).map(x=>({km:x.km, sec:x.sec, cum:x.cum})),
+    track:simplifyTrack(free.track, 400), note:noteEl ? noteEl.value.trim() : ''});
+  save();
+  if(noteEl) noteEl.value = '';
+  free = null;
+  freeRender(); renderFreeArchive();
+  toast('Corsa libera salvata: '+fmtKm(km)+' km in '+fmtClock(sec));
+}
+function freeReset(){
+  if(!free) return;
+  if(free.watchId!=null){ try{ navigator.geolocation.clearWatch(free.watchId); }catch(e){} }
+  clearInterval(freeTicker); freeTicker = null;
+  freeRelease();
+  free = null;
+  freeRender();
+  toast('Registrazione azzerata: nessun dato salvato.');
+}
+function freeSplitsHtml(f){
+  if(!f || !f.splits || !f.splits.length) return '';
+  const target = f.target || 0;
+  const rows = f.splits.slice().reverse().map(sp=>{
+    const d = target ? sp.sec - target : 0;
+    const cls = target && Math.abs(d) >= 5 ? (d < 0 ? 'good' : 'bad') : '';
+    return '<div class="gps-split"><span>Km '+sp.km+'</span><b>'+fmtPace(sp.sec,1)+'/km'
+      + (target ? '<span class="pd '+cls+'">'+fmtDeltaPace(d)+'</span>' : '') + '</b></div>';
+  });
+  return '<div class="gps-splits" style="margin-top:0">'+rows.join('')+'</div>';
+}
+function freeRender(){
+  const el = id => document.getElementById(id);
+  if(!el('freepanel')) return;
+  const active = free;
+  const running = !!(active && active.running);
+  const sec = active ? gpsElapsed(active) : 0;
+  const km = active ? active.dist/1000 : 0;
+  el('freeTime').textContent = fmtClock(sec);
+  el('freeDist').textContent = fmtKm(km);
+  const avg = (km>0.02 && sec>0) ? sec/km : 0;
+  const now = active ? gpsPaceNow(active) : 0;
+  el('freePaceNow').textContent = now ? fmtPace(now,1) : '–';
+  el('freeAvg').textContent = avg ? fmtPace(avg,1) : '–';
+  const target = active ? active.target : (parseTime(el('freeTargetInput').value) || state.settings.target || 360);
+  const de = el('freeDelta');
+  if(avg){
+    const d = avg - target;
+    de.textContent = fmtDeltaPace(d);
+    de.className = Math.abs(d) < 5 ? '' : (d < 0 ? 'good' : 'bad');
+    el('freeProj').textContent = fmtClock(avg*10);
+  }else{ de.textContent = '–'; de.className = ''; el('freeProj').textContent = '–'; }
+  el('freeStatus').textContent = active ? active.status : 'GPS pronto';
+  el('freeDot').className = 'gps-dot' + (running ? ' live' : '');
+  el('freeHero').classList.toggle('live', running);
+  const wake = el('freeWake');
+  const wl = active && running ? freeWakeLabel() : '';
+  wake.textContent = wl; wake.style.display = wl ? 'inline-flex' : 'none';
+  wake.classList.toggle('warn', active && (active.wake==='lost'||active.wake==='denied'||active.wake==='unsupported'));
+  el('freeToggle').textContent = running ? 'Pausa' : (sec>1 ? 'Riprendi' : 'Avvia GPS');
+  el('freeFinish').disabled = !active;
+  el('freeFinish').style.opacity = active ? '' : '.5';
+  el('freeReset').style.display = active ? '' : 'none';
+  el('freeTargetInput').disabled = !!active;
+  el('freeSplits').innerHTML = active ? freeSplitsHtml(active) : '';
+  const mapBox = el('freeMap');
+  if(active){
+    const svg = active.track && active.track.length>1 ? gpsMapHtml(active.track) : '';
+    if(svg) mapBox.innerHTML = svg;
+  }
+}
+function fmtDateIt(d){
+  if(!d) return '';
+  const p = String(d).slice(0,10).split('-');
+  return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : d;
+}
+function runGpx(r){
+  const start = r.start || Date.parse(r.date+'T08:00:00');
+  const trk = (r.track||[]).filter(p=>p.lat!=null).map((p,i)=>{
+    const t = p.t != null ? p.t : i;
+    return '<trkpt lat="'+Number(p.lat).toFixed(6)+'" lon="'+Number(p.lon).toFixed(6)+'">'
+      + '<time>'+new Date(start + t*1000).toISOString()+'</time></trkpt>';
+  }).join('');
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Corsa 10K" xmlns="http://www.topografix.com/GPX/1/1">'
+    + '<trk><name>Corsa '+fmtDateIt(r.date)+'</name><trkseg>'+trk+'</trkseg></trk></gpx>';
+}
+function downloadFile(name, text, mime){
+  const blob = new Blob([text], {type:mime||'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+function renderFreeArchive(){
+  const box = document.getElementById('freeArchive');
+  if(!box) return;
+  const runs = (state.free||[]).slice().sort((a,b)=>(b.start||Date.parse(b.date))-(a.start||Date.parse(a.date)));
+  if(!runs.length){
+    box.innerHTML = '<div class="note">Nessuna corsa libera salvata. Avvia il GPS qua sopra: alla fine comparirai qui.</div>';
+    return;
+  }
+  box.innerHTML = runs.map((r,idx)=>{
+    const pace = r.sec && r.km>0.02 ? Math.round(r.sec/r.km) : 0;
+    const d = pace && r.target ? pace - r.target : 0;
+    const deltaCls = pace && r.target && Math.abs(d)>=5 ? (d<0?'good':'bad') : '';
+    return '<details class="freerunitem card" style="padding:12px 14px"><summary style="list-style:none">'
+      + '<div>'+fmtDateIt(r.date)+' · <b>'+fmtKm(r.km)+' km</b> · '+fmtClock(r.sec)+' · '+fmtPace(r.sec,r.km)+'/km'
+      + (pace && r.target ? ' <span class="pd '+deltaCls+'" style="margin-left:4px">'+fmtDeltaPace(d)+'</span>' : '')
+      + '</div><div class="fmeta">'+r.splits.length+' split'+(r.note?' · '+escapeHtml(r.note):'')+'</div></summary>'
+      + '<div class="inner" style="padding:8px 0 0">'
+      + freeSplitsHtml(r)
+      + gpsMapHtml(r.track)
+      + '<div style="display:flex;gap:8px;margin-top:10px">'
+      + '<button class="btn" data-gpx="'+idx+'">Esporta GPX</button>'
+      + '<button class="btn" data-delrun="'+idx+'">Elimina</button>'
+      + '</div></div></details>';
+  }).join('');
+  box.querySelectorAll('[data-gpx]').forEach(b=>{
+    b.onclick = e=>{ e.preventDefault(); const r = runs[parseInt(b.dataset.gpx,10)];
+      downloadFile('Corsa '+fmtDateIt(r.date)+'.gpx', runGpx(r), 'application/gpx+xml'); toast('GPX esportato'); };
+  });
+  box.querySelectorAll('[data-delrun]').forEach(b=>{
+    b.onclick = e=>{
+      e.preventDefault();
+      const r = runs[parseInt(b.dataset.delrun,10)];
+      if(confirm('Eliminare la corsa del '+fmtDateIt(r.date)+' ('+fmtKm(r.km)+' km)?')){
+        state.free = (state.free||[]).filter(x=>x.id !== r.id);
+        save(); renderFreeArchive(); toast('Corsa eliminata');
+      }
+    };
+  });
+}
+function escapeHtml(t){ return String(t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 function activeWeek(){
   if(state.week) return state.week;
@@ -1586,7 +2037,7 @@ function renderRefs(){
   document.getElementById('refs').innerHTML = items.map(i=>'<details><summary>'+i[0]+'</summary><div class="inner">'+i[1]+'</div></details>').join('');
 }
 
-function renderAll(){ renderWeeks(); renderPlan(); renderHeader(); if(gps) updateGpsDisplay(); else gpsBarUpdate(); }
+function renderAll(){ renderWeeks(); renderPlan(); renderHeader(); if(gps) updateGpsDisplay(); else gpsBarUpdate(); freeRender(); renderFreeArchive(); }
 
 function toast(msg){
   const t = document.getElementById('toast');
@@ -1609,9 +2060,16 @@ document.getElementById('file').onchange = e=>{
   r.onload = ()=>{
     try{
       const p = JSON.parse(r.result);
-      if(!p.sessions) throw new Error('formato');
-      state.sessions = Object.assign({}, state.sessions, p.sessions);
-      save(); renderAll(); toast('Backup importato');
+      if(p.sessions){
+        state.sessions = Object.assign({}, state.sessions, p.sessions);
+        if(Array.isArray(p.free)) state.free = p.free;
+        if(p.settings) state.settings = Object.assign({}, state.settings, p.settings);
+        save(); renderAll(); renderAudioSettings(); toast('Backup importato');
+      }else if(Array.isArray(p.runs)){
+        const imported = p.runs.map(kcRunToFree);
+        state.free = (state.free||[]).concat(imported);
+        save(); renderFreeArchive(); toast('Importate '+imported.length+' corse da KatsuCurri');
+      }else throw new Error('formato');
     }catch(err){ toast('File non valido'); }
   };
   r.readAsText(f);
@@ -1631,6 +2089,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'){
     if(gps && gps.running) gpsWake();
     if(gps) updateGpsDisplay();
+    if(free && free.running){ freeWake(); freeRender(); }
   }
 });
 
@@ -1645,9 +2104,51 @@ document.getElementById('gpsbar').onclick = ()=>{
   if(card && card.scrollIntoView) card.scrollIntoView({block:'center',behavior:'smooth'});
 };
 
+function renderAudioSettings(){
+  const voiceOn = state.settings.voice !== false;
+  const beepsOn = state.settings.beeps !== false;
+  const sv = document.getElementById('swVoice'), sb = document.getElementById('swBeeps');
+  if(sv){ sv.classList.toggle('on', voiceOn); sv.setAttribute('aria-pressed', voiceOn); }
+  if(sb){ sb.classList.toggle('on', beepsOn); sb.setAttribute('aria-pressed', beepsOn); }
+  const inp = document.getElementById('freeTargetInput');
+  if(inp && document.activeElement !== inp) inp.value = freeTargetInputValue(state.settings.target);
+}
+
+document.getElementById('swVoice').onclick = ()=>{
+  state.settings.voice = state.settings.voice === false;
+  save(); renderAudioSettings();
+  if(state.settings.voice) say('Annunci vocali attivi.');
+};
+document.getElementById('swBeeps').onclick = ()=>{
+  state.settings.beeps = state.settings.beeps === false;
+  save(); renderAudioSettings();
+  if(state.settings.beeps !== false) playTimerSound(1);
+};
+document.getElementById('openFree').onclick = ()=>{
+  const p = document.getElementById('freepanel');
+  p.classList.add('open'); p.setAttribute('aria-hidden','false');
+  document.body.style.overflow = 'hidden';
+  renderAudioSettings();
+  freeRender(); renderFreeArchive();
+};
+document.getElementById('closeFree').onclick = ()=>{
+  const p = document.getElementById('freepanel');
+  p.classList.remove('open'); p.setAttribute('aria-hidden','true');
+  document.body.style.overflow = '';
+};
+document.getElementById('freeToggle').onclick = freeToggle;
+document.getElementById('freeFinish').onclick = freeFinish;
+document.getElementById('freeReset').onclick = freeReset;
+document.getElementById('freeTargetInput').onchange = ()=>{
+  const sec = parseTime(document.getElementById('freeTargetInput').value);
+  if(sec && sec >= 150 && sec <= 900){ state.settings.target = sec; save(); freeRender(); }
+  else if(sec){ toast('Passo target non valido: usa minuti:secondi, es. 6:00'); }
+};
+
 load();
 renderAll();
 renderRefs();
+renderAudioSettings();
 </script>
 <script>
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
